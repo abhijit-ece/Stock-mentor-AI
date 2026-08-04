@@ -16,7 +16,19 @@ public class JwtTokenProvider {
     public JwtTokenProvider(
             @Value("${app.jwt.secret}") String jwtSecret,
             @Value("${app.jwt.expiration-ms}") long jwtExpirationInMs) {
-        this.key = Keys.hmacShaKeyFor(jwtSecret.getBytes());
+        String dbUrl = System.getenv("SPRING_DATASOURCE_URL");
+        String jwtSecretEnv = System.getenv("APP_JWT_SECRET");
+        
+        Key finalKey;
+        if (dbUrl != null && !dbUrl.trim().isEmpty() && (jwtSecretEnv == null || jwtSecretEnv.trim().isEmpty())) {
+            System.err.println("[SECURITY WARNING] Running in production mode (PostgreSQL database detected) but APP_JWT_SECRET environment variable is missing!");
+            System.err.println("[SECURITY WARNING] Generating a secure, dynamic, temporary JWT signing key for this server instance session to prevent token spoofing.");
+            finalKey = Keys.secretKeyFor(SignatureAlgorithm.HS256);
+        } else {
+            finalKey = Keys.hmacShaKeyFor(jwtSecret.getBytes());
+        }
+        
+        this.key = finalKey;
         this.jwtExpirationInMs = jwtExpirationInMs;
     }
 

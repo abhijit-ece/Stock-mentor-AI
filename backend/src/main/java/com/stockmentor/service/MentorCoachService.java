@@ -35,22 +35,24 @@ public class MentorCoachService {
 
         // Rule 2: Low-Quality Rationale Check
         String reasonLower = reason != null ? reason.toLowerCase() : "";
-        if (reasonLower.length() < 15 || reasonLower.contains("hype") || reasonLower.contains("moon") || reasonLower.contains("tip") || reasonLower.contains("tweet")) {
+        if (reasonLower.trim().length() < 15 || reasonLower.contains("hype") || reasonLower.contains("moon") || reasonLower.contains("tip") || reasonLower.contains("tweet")) {
             insights.append("💡 [Mentor Insight]: Your trading thesis appears to rely on social buzz or short-term momentum. Successful investing requires analyzing business fundamentals (Earnings, Debt) or technical setups. We highly recommend completing the 'Fundamental Analysis' lesson in the Learning Center.\n\n");
         } else {
+            String safeReason = reason != null ? reason.trim() : "";
             insights.append("🎓 [Learning Coach]: Excellent habit of detailing your trade thesis. Entering ")
                     .append(stock.getSymbol())
                     .append(" based on '")
-                    .append(reason.length() > 50 ? reason.substring(0, 50) + "..." : reason)
+                    .append(safeReason.length() > 50 ? safeReason.substring(0, 50) + "..." : safeReason)
                     .append("' helps track logical errors when reviewing your Learning Journal.\n\n");
         }
 
         // Rule 3: High-Beta / Tech volatility suggestion
-        if ("Technology".equalsIgnoreCase(stock.getSector()) || "Crypto".equalsIgnoreCase(stock.getSector())) {
+        String sector = stock.getSector() != null ? stock.getSector() : "Unknown";
+        if ("Technology".equalsIgnoreCase(sector) || "Crypto".equalsIgnoreCase(sector)) {
             insights.append("🛡️ [Smart Suggestion]: Technology stocks are high-growth but highly volatile. Balance this tech entry by picking defensives (FMCG or Pharma) or adding an index ETF to hedge your risks.");
         } else {
             insights.append("📈 [Market Mentor]: Sector: ")
-                    .append(stock.getSector())
+                    .append(sector)
                     .append(" has distinct cycles. Monitor sector rotation patterns to time your entries.");
         }
 
