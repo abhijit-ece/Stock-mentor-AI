@@ -47,6 +47,7 @@ public class SecurityConfig {
                 .requestMatchers("/api/auth/**").permitAll()
                 .requestMatchers("/h2-console/**").permitAll()
                 .requestMatchers("/error").permitAll()
+                .requestMatchers("/health").permitAll()
                 .requestMatchers("/api/admin/**").hasAuthority("ROLE_ADMIN")
                 .anyRequest().authenticated()
             )
@@ -62,7 +63,22 @@ public class SecurityConfig {
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         CorsConfiguration config = new CorsConfiguration();
         config.setAllowCredentials(true);
-        config.setAllowedOriginPatterns(Collections.singletonList("*"));
+        
+        String allowedOriginsEnv = System.getenv("ALLOWED_ORIGINS");
+        if (allowedOriginsEnv != null && !allowedOriginsEnv.trim().isEmpty()) {
+            String[] origins = allowedOriginsEnv.split(",");
+            for (String origin : origins) {
+                config.addAllowedOrigin(origin.trim());
+            }
+        } else {
+            // Default allowed origins for development and production
+            config.addAllowedOrigin("https://stock-mentor-ai-pkxk.vercel.app");
+            config.addAllowedOrigin("https://stock-mentor-ai-pkxx.vercel.app");
+            config.addAllowedOrigin("http://localhost:5173");
+            config.addAllowedOrigin("http://localhost:3000");
+            config.addAllowedOrigin("http://localhost:8080");
+        }
+        
         config.setAllowedHeaders(Arrays.asList("Origin", "Content-Type", "Accept", "Authorization"));
         config.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"));
         source.registerCorsConfiguration("/**", config);

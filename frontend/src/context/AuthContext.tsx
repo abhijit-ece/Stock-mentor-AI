@@ -56,11 +56,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const baseUrl = import.meta.env.VITE_API_URL || '';
       const response = await fetch(`${baseUrl}${url}`, config);
       
-      if (response.status === 401) {
-        logout();
-        throw new Error('Session expired. Please login again.');
-      }
-
       const text = await response.text();
       let data;
       try {
@@ -70,12 +65,38 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
 
       if (!response.ok) {
+        if (response.status === 401) {
+          logout();
+          throw new Error('Session expired. Please login again.');
+        }
+        if (response.status === 403) {
+          throw new Error('Access denied. You do not have permission to access this resource (403).');
+        }
+        if (response.status === 404) {
+          throw new Error(`The requested endpoint '${url}' was not found on the server (404).`);
+        }
+        if (response.status === 422) {
+          throw new Error(data?.error || data?.message || 'Validation error: The submitted data is invalid (422).');
+        }
+        if (response.status >= 500) {
+          if (data?.error && data.error.includes('Backend API URL is not configured')) {
+            throw new Error('Backend API URL is not configured. Please set the BACKEND_API_URL or VITE_API_URL environment variable in your Vercel project settings.');
+          }
+          const errMsg = data?.error || data?.message || '';
+          if (errMsg.toLowerCase().includes('sql') || errMsg.toLowerCase().includes('database') || errMsg.toLowerCase().includes('connection')) {
+            throw new Error('Database error: The server is temporarily unable to query the database.');
+          }
+          throw new Error(data?.error || data?.message || `Internal Server Error: The server encountered a problem (Status ${response.status}).`);
+        }
         throw new Error(data?.error || data?.message || `HTTP error! status: ${response.status}`);
       }
 
       return data as T;
     } catch (error: any) {
       console.error('API Fetch Error:', error.message);
+      if (error.message === 'Failed to fetch' || error.name === 'TypeError') {
+        throw new Error('Backend server is unreachable. Please check your internet connection or verify the backend server is running.');
+      }
       throw error;
     }
   };
