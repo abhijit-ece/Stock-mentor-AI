@@ -96,17 +96,31 @@ The frontend application will be available at `http://localhost:5173`. In develo
    - `BACKEND_API_URL` or `VITE_API_URL`: The URL of your deployed backend service (e.g., `https://stock-mentor-backend.onrender.com`).
 4. Vercel automatically runs the serverless rewrite rule (using `vercel.json`) pointing all `/api/*` requests through `api/proxy.js` to the live backend server.
 
-### Backend Deployment (Render / Railway)
-1. Deploy the `backend/` directory as a Web Service.
-2. Set the Runtime to **Java** (with Maven build commands: `mvn clean package -DskipTests` and run command: `java -jar target/backend-0.0.1-SNAPSHOT.jar`).
-3. Set the database variables:
-   - `SPRING_DATASOURCE_URL`: Pointer to your live PostgreSQL database instance.
-   - `APP_JWT_SECRET`: A secure 256-bit signing key.
+### Backend Deployment (Render)
+This project is configured for automated deployment to Render using the root `render.yaml` Blueprint specification.
+
+#### Deploying with Blueprint (Recommended):
+1. Push the code to your GitHub repository.
+2. Go to your **Render Dashboard** -> **Blueprints** -> **New Blueprint Instance**.
+3. Select your `Stock-mentor-AI` repository.
+4. Render will automatically detect the `render.yaml` file, spin up a free PostgreSQL database (`stockmentordb`), and deploy the `stock-mentor-backend` Web Service.
+5. Once deployed, get your Render backend URL (e.g., `https://stock-mentor-backend.onrender.com`).
+
+#### Manual Deployment:
+1. In Render Dashboard, click **New** -> **Web Service**.
+2. Connect your GitHub repository and set the **Root Directory** to `backend`.
+3. Set **Runtime** to `Docker` (Render will automatically detect the `Dockerfile` inside the `backend` folder).
+4. Go to the **Environment** tab and add the following variables:
+   - `DATABASE_URL`: Your Render Postgres Connection String (starts with `postgres://`). The backend dynamically translates this to JDBC format `jdbc:postgresql://` on startup using a custom `DatabaseConfig` class.
+   - `SPRING_DATASOURCE_USERNAME`: Your Postgres username.
+   - `SPRING_DATASOURCE_PASSWORD`: Your Postgres password.
+   - `APP_JWT_SECRET`: A secure, secret key for signing JWTs (must be at least 256-bit).
+   - `PORT`: `10000`
 
 ---
 
 ## Troubleshooting & Verification
-- **CORS Issues:** The backend permits all origins to handle multi-tenant Vercel client domains safely.
-- **Register / Auth Failures:**
-  - *Local:* Ensure both the Spring Boot app (port 8080) and Vite server (port 5173) are running.
-  - *Production:* Verify that `BACKEND_API_URL` is set in Vercel settings and that your backend service is awake and not in a sleeping state.
+- **Health Check**: Verify your service is live by visiting `<your-backend-url>/health` or `<your-backend-url>/api/health`.
+- **CORS Issues:** The backend permits all origins specified in the `SecurityConfig.java` configuration, defaulting to Vercel production URLs and `http://localhost:5173`.
+- **Backend API URL Configuration**: Verify that `BACKEND_API_URL` is set in Vercel settings and that your backend service is awake.
+
